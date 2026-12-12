@@ -11,3 +11,11 @@ allowBuilds:
   esbuild: true
   '@swc/core': true
   '@scarf/scarf': false
+
+# Принудительные версии транзитивных зависимостей с уязвимостями (pnpm audit)
+overrides:
+  # GHSA terser <5.51.3: тянется через @nestjs/cli, unplugin-swc, vite (только dev)
+  terser: ^5.51.3
+  # Одна копия fastify = та, что жёстко пиннит @nestjs/platform-fastify;
+  # иначе типы FastifyInstance расходятся (TS2345 в регистрации плагинов). Обновлять вместе с Nest.
+  fastify: 5.12.8
