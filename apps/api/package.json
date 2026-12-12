@@ -61,6 +61,6 @@
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "unplugin-swc": "^1.6.0",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.12"
   }
 }

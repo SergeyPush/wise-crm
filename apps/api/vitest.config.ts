@@ -20,7 +20,6 @@ export default defineConfig({
     // API-тесты делят один postgres_test: параллельные файлы вычищали бы
     // данные друг другу через TRUNCATE между тестами.
     maxWorkers: 1,
-    minWorkers: 1,
     fileParallelism: false,
     projects: [
       {

@@ -30,8 +30,7 @@
     "mantine-datatable": "^8.3.13",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "shared": "workspace:*",
-    "zod": "^3.25.76"
+    "shared": "workspace:*"
   },
   "devDependencies": {
     "@tanstack/router-plugin": "^1.170.1",
@@ -41,6 +40,6 @@
     "openapi-typescript": "^7.13.0",
     "typescript": "^5.9.3",
     "vite": "^6.4.6",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.12"
   }
 }
