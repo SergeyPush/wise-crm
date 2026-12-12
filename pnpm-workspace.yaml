@@ -19,3 +19,13 @@ overrides:
   # Одна копия fastify = та, что жёстко пиннит @nestjs/platform-fastify;
   # иначе типы FastifyInstance расходятся (TS2345 в регистрации плагинов). Обновлять вместе с Nest.
   fastify: 5.12.8
+  # Prisma 6 CLI (@prisma/config): ReDoS в effect та stack exhaustion у deepmerge-ts.
+  # Закриваємо overrides, щоб не мігрувати на Prisma 7 заради двох транзитивних пакетів
+  effect: ^3.22.6
+  deepmerge-ts: ^8.0.2
+  # exceljs 4.4.0 (останній реліз) тягне старі unzipper/uuid; ми лише пишемо xlsx
+  # (Zip Slip у unzipper і bounds check у uuid v3/v5/v6 нас не зачіпають), але закриваємо
+  'exceljs>unzipper': ^0.12.5
+  'exceljs>uuid': ^11.1.1
+  # @nestjs/cli (dev): glob/minimatch з DoS і обходом ignore
+  '@nestjs/cli>glob': ^14.0.9
