@@ -57,7 +57,8 @@ export class CommentsService {
     const requestedIds = [...new Set(dto.mentionedUserIds ?? [])].filter((id) => id !== actorId);
     const mentionedUsers = requestedIds.length
       ? await this.prisma.user.findMany({
-          where: { id: { in: requestedIds }, isActive: true },
+          // VIEWER («Перегляд») коментарів не бачить — згадка йому марна
+          where: { id: { in: requestedIds }, isActive: true, role: { not: 'VIEWER' } },
           select: { id: true },
         })
       : [];

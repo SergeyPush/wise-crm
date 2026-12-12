@@ -337,7 +337,8 @@ export class UsersService {
   /** Легкий список для форм: вибір відповідального (FR-2.0), @згадки (FR-2.17). */
   async lite() {
     return this.prisma.user.findMany({
-      where: { isActive: true },
+      // VIEWER («Перегляд») не може бути відповідальним/виконавцем і не згадується
+      where: { isActive: true, role: { not: 'VIEWER' } },
       select: { id: true, fullName: true },
       orderBy: { fullName: 'asc' },
     });

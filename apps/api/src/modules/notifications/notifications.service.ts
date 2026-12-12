@@ -47,7 +47,8 @@ export class NotificationsService {
   /** Заявка с сайта не назначена никому — уведомляются все активные (FR-W5). */
   async notifyAllActive(data: NotificationInput, tx?: Prisma.TransactionClient): Promise<void> {
     const db = tx ?? this.prisma;
-    const users = await db.user.findMany({ where: { isActive: true }, select: { id: true } });
+    // VIEWER («Перегляд») сповіщень не отримує — картку з посилання він не відкриє
+    const users = await db.user.findMany({ where: { isActive: true, role: { not: 'VIEWER' } }, select: { id: true } });
     if (!users.length) return;
     const priority = data.priority ?? catalogEntry(data.type).priority;
     // Цикл, а не createMany: кожному повідомленню потрібен власний рядок

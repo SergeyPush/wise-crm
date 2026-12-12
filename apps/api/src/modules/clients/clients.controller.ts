@@ -35,7 +35,8 @@ export class ClientsController {
   constructor(private readonly clients: ClientsService) {}
 
   @Get()
-  @RequirePermission('client:read')
+  // client:list, а не client:read: список бачить і VIEWER («Перегляд»), картку — ні
+  @RequirePermission('client:list')
   @ApiOperation({ summary: 'Список: фільтри плоскими query, assigneeId=none — пул' })
   list(@Query() query: ListClientsQueryDto, @CurrentUser() actor: AuthUser) {
     return this.clients.list(query, actor);

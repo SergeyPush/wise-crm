@@ -27,6 +27,8 @@ type NavItem = {
   to: string;
   icon: ReactNode;
   adminOnly?: boolean;
+  /** Пункт видно ролі VIEWER («Перегляд») — лише «Ліди». */
+  viewer?: boolean;
   badge?: number;
 };
 
@@ -45,6 +47,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const isAdmin = me.role === 'ADMIN';
+  const isViewer = me.role === 'VIEWER';
 
   // Бейджей в навигации ровно два и больше не заводить: если их много,
   // на них перестают смотреть (06-ui-layout.md). «Задачі» — прострочені +
@@ -57,12 +60,16 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
       ),
     select: (r) => r.total,
     refetchInterval: 60_000,
+    // VIEWER без task:read — запит дав би 403
+    enabled: !isViewer,
   });
   const poolCount = useQuery({
     queryKey: ['clients', 'pool-count'],
     queryFn: () => api.get<Paginated<ClientListItem>>('/clients?assigneeId=none&limit=1'),
     select: (r) => r.total,
     refetchInterval: 60_000,
+    // Бейдж пулу на «Лідах» — для менеджерів; у VIEWER вкладки «Нерозподілені» немає
+    enabled: !isViewer,
   });
 
   // Картка /clients/:id спільна для лідів і клієнтів — розділ меню визначає
@@ -71,7 +78,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const card = useQuery({
     queryKey: ['clients', cardId],
     queryFn: () => api.get<ClientCard>(`/clients/${cardId}`),
-    enabled: Boolean(cardId),
+    enabled: Boolean(cardId) && !isViewer,
   });
   const cardSection = card.data ? (card.data.status.code === CLIENT_STATUS_CODE ? '/clients' : '/leads') : undefined;
   const isActive = (to: string) => {
@@ -82,7 +89,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
 
   const items: NavItem[] = [
     { label: 'Дашборд', to: '/', icon: <IconLayoutDashboard size={18} /> },
-    { label: 'Ліди', to: '/leads', icon: <IconUsersGroup size={18} />, badge: poolCount.data || undefined },
+    { label: 'Ліди', to: '/leads', icon: <IconUsersGroup size={18} />, badge: poolCount.data || undefined, viewer: true },
     { label: 'Клієнти', to: '/clients', icon: <IconBriefcase size={18} /> },
     { label: 'Задачі', to: '/tasks', icon: <IconChecklist size={18} />, badge: dueTasks.data || undefined },
     { label: 'Довідники', to: '/settings/dictionaries', icon: <IconBook size={18} />, adminOnly: true },
@@ -99,7 +106,8 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
       }}
       padding="md"
     >
-      <GlobalSearch />
+      {/* Пошук веде в картку — VIEWER її не відкриває */}
+      {!isViewer && <GlobalSearch />}
 
       <MantineAppShell.Header>
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
@@ -156,7 +164,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
       <MantineAppShell.Navbar p={collapsed ? 4 : 'xs'}>
         <ScrollArea>
           {items
-            .filter((item) => !item.adminOnly || isAdmin)
+            .filter((item) => (!item.adminOnly || isAdmin) && (!isViewer || item.viewer))
             .map((item) => (
               <NavLink
                 key={item.to}

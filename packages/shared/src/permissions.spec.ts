@@ -10,28 +10,30 @@ import { Role } from './enums';
 
 // Ожидаемая таблица переписана из документа вручную и намеренно:
 // если бы она импортировалась из permissions.ts, тест проверял бы сам себя.
-const EXPECTED: Array<[Permission, boolean, boolean]> = [
-  // [право, ADMIN, USER (без владения объектом)]
-  ['client:read', true, true],
-  ['client:create', true, true],
-  ['client:update', true, true],
-  ['client:assign', true, true],
-  ['client:delete', true, false],
-  ['task:read', true, true],
-  ['task:create', true, true],
-  ['task:update', true, true],
-  ['task:assign', true, true],
-  ['task:complete', true, true],
-  ['task:cancel', true, true],
-  ['task:delete', true, false],
-  ['comment:create', true, true],
-  ['file:upload', true, true],
-  ['file:delete', true, false],
-  ['user:manage', true, false],
-  ['dictionary:manage', true, false],
-  ['audit:read', true, false],
-  ['export:run', true, false],
-  ['web-leads:read', true, false],
+const EXPECTED: Array<[Permission, boolean, boolean, boolean]> = [
+  // [право, ADMIN, USER (без владения объектом), VIEWER]
+  ['client:list', true, true, true],
+  ['client:read', true, true, false],
+  ['client:create', true, true, false],
+  ['client:update', true, true, false],
+  ['client:assign', true, true, false],
+  ['client:delete', true, false, false],
+  ['task:read', true, true, false],
+  ['task:create', true, true, false],
+  ['task:update', true, true, false],
+  ['task:assign', true, true, false],
+  ['task:complete', true, true, false],
+  ['task:cancel', true, true, false],
+  ['task:delete', true, false, false],
+  ['comment:create', true, true, false],
+  ['file:upload', true, true, false],
+  ['file:delete', true, false, false],
+  ['user:manage', true, false, false],
+  ['dictionary:manage', true, false, false],
+  ['audit:read', true, false, false],
+  ['export:run', true, false, false],
+  ['web-leads:read', true, false, false],
+  ['dashboard:read', true, true, false],
 ];
 
 describe('матриця прав', () => {
@@ -39,9 +41,10 @@ describe('матриця прав', () => {
     expect(EXPECTED.map(([p]) => p).sort()).toEqual([...PERMISSIONS].sort());
   });
 
-  it.each(EXPECTED)('%s: ADMIN=%s, USER=%s', (permission, admin, user) => {
+  it.each(EXPECTED)('%s: ADMIN=%s, USER=%s, VIEWER=%s', (permission, admin, user, viewer) => {
     expect(can(Role.ADMIN, permission)).toBe(admin);
     expect(can(Role.USER, permission)).toBe(user);
+    expect(can(Role.VIEWER, permission)).toBe(viewer);
   });
 
   describe('права з контекстом володіння', () => {

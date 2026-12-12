@@ -1,5 +1,5 @@
 import { Center, Loader, Stack, Text, Title, Button } from '@mantine/core';
-import { Link } from '@tanstack/react-router';
+import { Link, Navigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { Role } from 'shared';
 import { Me, useMe } from '../features/auth/useAuth';
@@ -14,9 +14,12 @@ import { OnboardingPage } from '../features/auth/OnboardingPage';
 export function RequireAuth({
   children,
   adminOnly,
+  allowViewer,
 }: {
   children: (me: Me) => ReactNode;
   adminOnly?: boolean;
+  /** Екран доступний ролі VIEWER («Перегляд»); інакше її перекидає на «Ліди». */
+  allowViewer?: boolean;
 }) {
   const { data: me, isLoading, isError } = useMe();
 
@@ -37,6 +40,13 @@ export function RequireAuth({
   // Незавершённый вход: временный пароль ещё не сменён
   if (me.mustChangePassword) {
     return <OnboardingPage />;
+  }
+
+  // VIEWER («Перегляд», 13.12.2026) бачить лише «Ліди» і свій профіль —
+  // решта екранів (дашборд, картка, задачі) редиректить на «Ліди».
+  // Справжня заборона — на бекенді (client:read, task:read, dashboard:read).
+  if (me.role === Role.VIEWER && !allowViewer) {
+    return <Navigate to="/leads" replace />;
   }
 
   if (adminOnly && me.role !== Role.ADMIN) {

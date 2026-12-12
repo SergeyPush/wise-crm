@@ -1,7 +1,15 @@
 // Значения дублируют enum'ы Prisma. Общий источник для фронта и бэка,
 // чтобы строки статусов и ролей не переписывались руками в двух местах.
 
-export const Role = { ADMIN: 'ADMIN', USER: 'USER' } as const;
+// VIEWER («Перегляд», 13.12.2026) — лише список «Ліди», без карток і змін (для маркетологів)
+export const Role = { ADMIN: 'ADMIN', USER: 'USER', VIEWER: 'VIEWER' } as const;
+
+/** Підписи ролей для UI. */
+export const ROLE_LABELS: Record<Role, string> = {
+  ADMIN: 'Адміністратор',
+  USER: 'Співробітник',
+  VIEWER: 'Перегляд',
+};
 export type Role = (typeof Role)[keyof typeof Role];
 
 export const AssigneeRole = { PRIMARY: 'PRIMARY', SECONDARY: 'SECONDARY' } as const;

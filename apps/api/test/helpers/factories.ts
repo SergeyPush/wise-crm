@@ -24,7 +24,7 @@ export async function makeUser(
   overrides: Partial<{
     email: string;
     fullName: string;
-    role: 'ADMIN' | 'USER';
+    role: 'ADMIN' | 'USER' | 'VIEWER';
     password: string;
     isActive: boolean;
     isProtected: boolean;

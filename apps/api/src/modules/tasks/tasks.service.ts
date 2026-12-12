@@ -108,7 +108,8 @@ export class TasksService {
     const assigneeId = dto.assigneeId === undefined ? actorId : dto.assigneeId;
     if (assigneeId) {
       const assignee = await this.prisma.user.findUnique({ where: { id: assigneeId } });
-      if (!assignee || !assignee.isActive) {
+      // VIEWER («Перегляд») задач не бачить — виконавцем бути не може
+      if (!assignee || !assignee.isActive || assignee.role === 'VIEWER') {
         throw new AppException(400, ErrorCode.VALIDATION_FAILED, 'Виконавця не знайдено');
       }
     }
@@ -181,7 +182,8 @@ export class TasksService {
     }
     if (dto.assigneeId) {
       const assignee = await this.prisma.user.findUnique({ where: { id: dto.assigneeId } });
-      if (!assignee || !assignee.isActive) {
+      // VIEWER («Перегляд») задач не бачить — виконавцем бути не може
+      if (!assignee || !assignee.isActive || assignee.role === 'VIEWER') {
         throw new AppException(400, ErrorCode.VALIDATION_FAILED, 'Виконавця не знайдено');
       }
     }

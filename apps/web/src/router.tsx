@@ -37,7 +37,7 @@ const dashboardRoute = createRoute({
 const leadsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/leads',
-  component: () => <RequireAuth>{() => <ClientsPage segment="leads" />}</RequireAuth>,
+  component: () => <RequireAuth allowViewer>{() => <ClientsPage segment="leads" />}</RequireAuth>,
 });
 
 const clientsRoute = createRoute({
@@ -67,7 +67,7 @@ const taskCardRoute = createRoute({
 const profileRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/profile',
-  component: () => <RequireAuth>{(me) => <ProfilePage me={me} />}</RequireAuth>,
+  component: () => <RequireAuth allowViewer>{(me) => <ProfilePage me={me} />}</RequireAuth>,
 });
 
 const usersRoute = createRoute({

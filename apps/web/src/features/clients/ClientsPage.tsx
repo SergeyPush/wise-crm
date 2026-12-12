@@ -62,6 +62,8 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
   const navigate = useNavigate();
   const { data: me } = useMe();
   const can = useCan(me);
+  // VIEWER («Перегляд», 13.12.2026): лише список — без картки, меню дій і виділення
+  const readOnly = !can('client:read');
   const { showContextMenu } = useContextMenu();
   const actions = useClientActions();
   const [createOpened, createHandlers] = useDisclosure(false);
@@ -87,6 +89,7 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
     queryKey: ['clients', 'pool-count', segment],
     queryFn: () => api.get<Paginated<ClientListItem>>(`/clients?assigneeId=none&segment=${segment}&limit=1`),
     select: (r) => r.total,
+    enabled: !readOnly, // у VIEWER вкладки «Нерозподілені» немає
   });
 
   const query = useQuery({
@@ -99,7 +102,7 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
     placeholderData: (prev) => prev,
   });
 
-  const columns: DataTableColumn<ClientListItem>[] = [
+  const allColumns: DataTableColumn<ClientListItem>[] = [
     {
       accessor: 'displayName',
       title: 'Клієнт',
@@ -165,6 +168,8 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
       render: (c) => (me ? <ActionMenu actions={actions} ctx={{ user: me, record: c }} /> : null),
     },
   ];
+  // VIEWER: без колонки «⋮» — дій над записом у нього немає
+  const columns = readOnly ? allColumns.filter((col) => col.accessor !== 'actions') : allColumns;
 
   return (
     <>
@@ -194,7 +199,7 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
               </Button>
             )}
             {/* Новий запис завжди лід — створюється лише з «Лідів» */}
-            {isLeads && (
+            {isLeads && can('client:create') && (
               <Button leftSection={<IconPlus size={16} />} onClick={createHandlers.open}>
                 Новий лід
               </Button>
@@ -223,10 +228,12 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
               ['all', 'Усі'],
               // «Ліди» (без клієнтів) — лише в розділі «Ліди», де «Усі» включає й клієнтів
               ...(isLeads ? ([['leadsOnly', 'Ліди']] as const) : []),
-              ['mine', 'Мої'],
+              // «Мої» у VIEWER завжди порожні — він не буває відповідальним
+              ...(readOnly ? [] : ([['mine', 'Мої']] as const)),
               // «Ліди в роботі» (stage IN_WORK) серед клієнтів завжди порожні
               ...(isLeads ? ([['inWork', 'Ліди в роботі']] as const) : []),
-              ['pool', 'Нерозподілені'],
+              // Пул — робочий інструмент менеджерів («Взяти в роботу»), VIEWER не потрібен
+              ...(readOnly ? [] : ([['pool', 'Нерозподілені']] as const)),
               // FR-8.1 «Відновити» — архів бачить лише той, хто може відновлювати
               ...(me?.role === 'ADMIN' ? ([['archived', 'Архів']] as const) : []),
             ] as const
@@ -265,7 +272,7 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
                       : 'Тут з\'являться ліди, переведені в статус «Клієнт»'
             }
             action={
-              isLeads && !debouncedSearch && tab !== 'pool' && tab !== 'archived' ? <Button onClick={createHandlers.open}>Новий лід</Button> : undefined
+              isLeads && can('client:create') && !debouncedSearch && tab !== 'pool' && tab !== 'archived' ? <Button onClick={createHandlers.open}>Новий лід</Button> : undefined
             }
           />
         ) : (
@@ -288,15 +295,15 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
               noRecordsText="Немає записів"
               // Архів — лише перегляд і «Відновити» через ПКМ/«⋮», масові дії
               // сюди не мають сенсу (єдина дія над архівом — по одному запису)
-              {...(tab !== 'archived' ? { selectedRecords: selection, onSelectedRecordsChange: setSelection } : {})}
+              {...(tab !== 'archived' && !readOnly ? { selectedRecords: selection, onSelectedRecordsChange: setSelection } : {})}
               onRowClick={
-                tab === 'archived'
+                tab === 'archived' || readOnly
                   ? undefined
                   : ({ record }) => navigate({ to: '/clients/$clientId', params: { clientId: record.id } })
               }
               onRowContextMenu={({ event, record }) => {
                 // FR-8.5: Shift+ПКМ і виділений текст — нативне меню браузера, не наше
-                if (!me || event.shiftKey || window.getSelection()?.toString()) return;
+                if (!me || readOnly || event.shiftKey || window.getSelection()?.toString()) return;
                 event.preventDefault();
                 // FR-8.3: ПКМ по вже виділеному рядку — масові дії над усім виділенням;
                 // по невиділеному — «клік по невиділеному рядку скидає виділення на нього»

@@ -45,7 +45,8 @@ export class DigestService {
     const inactiveDays = await this.inactiveDaysSetting();
     const unassignedPool = await this.prisma.client.count({ where: { assignees: { none: {} }, deletedAt: null } });
     const users = await this.prisma.user.findMany({
-      where: { isActive: true, digestHour: hour },
+      // VIEWER («Перегляд») дайджест не отримує — задач і карток у нього немає
+      where: { isActive: true, digestHour: hour, role: { not: 'VIEWER' } },
       select: { id: true, role: true },
     });
 
