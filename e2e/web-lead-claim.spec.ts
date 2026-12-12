@@ -23,7 +23,8 @@ test('заявка з сайту до взяття в роботу', async ({ pa
 
   const row = page.locator('tr', { hasText: displayName });
   await expect(row).toBeVisible();
-  await expect(row.getByText('Нерозподілений')).toBeVisible();
+  // Колонка «Джерело» замість «Відповідальний» (12.12.2026): заявка з сайту — «Сайт» (FR-W5)
+  await expect(row.getByText('Сайт', { exact: true })).toBeVisible();
 
   await row.click({ button: 'right' });
   await page.locator('.mantine-contextmenu-item-button-title', { hasText: 'Взяти в роботу' }).click();

@@ -74,7 +74,7 @@ export class ClientsService {
     const where: Prisma.ClientWhereInput = {
       deletedAt: q.deleted ? { not: null } : null,
       ...(q.statusId ? { statusId: q.statusId } : {}),
-      ...statusWhere(q.stage, q.segment),
+      ...statusWhere(q.stage, q.segment, q.excludeClients),
       ...(q.sourceId ? { sourceId: q.sourceId } : {}),
       ...(q.type ? { type: q.type } : {}),
       ...(q.tagId ? { tags: { some: { tagId: q.tagId } } } : {}),

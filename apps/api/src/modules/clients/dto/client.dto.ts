@@ -194,10 +194,16 @@ export class ListClientsQueryDto extends PaginationQueryDto {
   @IsIn(['LEAD', 'IN_WORK', 'WON', 'LOST'])
   stage?: string;
 
-  @ApiPropertyOptional({ description: 'leads — усе, крім статусу CLIENT; clients — лише CLIENT' })
+  @ApiPropertyOptional({ description: 'leads — усі статуси, включно з CLIENT; clients — лише CLIENT' })
   @IsOptional()
   @IsIn(['leads', 'clients'])
   segment?: string;
+
+  @ApiPropertyOptional({ description: 'true — усе, крім статусу CLIENT (вкладка «Ліди»)' })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  @IsBoolean()
+  excludeClients?: boolean;
 
   @ApiPropertyOptional({ description: 'uuid або "none" — пул нерозподілених' })
   @IsOptional()

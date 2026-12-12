@@ -99,7 +99,7 @@ export class ExportService {
     const where: Prisma.ClientWhereInput = {
       deletedAt: null,
       ...(q.statusId ? { statusId: q.statusId } : {}),
-      ...statusWhere(q.stage, q.segment),
+      ...statusWhere(q.stage, q.segment, q.excludeClients),
       ...(q.sourceId ? { sourceId: q.sourceId } : {}),
       ...(q.tagId ? { tags: { some: { tagId: q.tagId } } } : {}),
       ...(q.q ? { displayName: { contains: q.q, mode: 'insensitive' } } : {}),

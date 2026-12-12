@@ -32,7 +32,7 @@ const dashboardRoute = createRoute({
   component: () => <RequireAuth>{(me) => <DashboardPage me={me} />}</RequireAuth>,
 });
 
-// «Ліди» — усе, крім статусу «Клієнт»; «Клієнти» — лише він (рішення 26.10.2026).
+// «Ліди» — усі статуси, включно з «Клієнт» (рішення 12.12.2026); «Клієнти» — лише він.
 // Картка спільна (/clients/$clientId): URL не міняється при переході лід → клієнт.
 const leadsRoute = createRoute({
   getParentRoute: () => rootRoute,

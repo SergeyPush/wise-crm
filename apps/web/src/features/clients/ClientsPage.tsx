@@ -32,7 +32,7 @@ import { Action, Ctx } from '../registry/types';
 import { useClientActions } from './actions';
 import { ClientListItem, DuplicateMatch } from './types';
 
-type Tab = 'mine' | 'inWork' | 'pool' | 'all' | 'archived';
+type Tab = 'mine' | 'leadsOnly' | 'inWork' | 'pool' | 'all' | 'archived';
 
 // Фиксированные чипы вместо конструктора фильтров (FR-2.11, FR-2.11.1).
 // «Прострочені» приєднається в фазі 2 разом з рештою фільтрів FR-2.11.
@@ -40,6 +40,9 @@ function tabToQuery(tab: Tab, meId?: string): string {
   switch (tab) {
     case 'mine':
       return meId ? `&assigneeId=${meId}` : '';
+    case 'leadsOnly':
+      // «Ліди» — усе, крім статусу «Клієнт» (рішення 12.12.2026)
+      return '&excludeClients=true';
     case 'inWork':
       return '&stage=IN_WORK';
     case 'pool':
@@ -134,16 +137,15 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
       ),
     },
     {
-      accessor: 'assignees',
-      title: 'Відповідальний',
-      render: (c) => {
-        const primary = c.assignees.find((a) => a.role === 'PRIMARY');
-        return (
-          <Text size="sm" c={primary ? undefined : 'orange'}>
-            {primary?.user.fullName ?? 'Нерозподілений'}
-          </Text>
-        );
-      },
+      // «Джерело» замість «Відповідальний» (рішення 12.12.2026, для маркетологів);
+      // нерозподілених і далі видно у вкладці «Нерозподілені»
+      accessor: 'source',
+      title: 'Джерело',
+      render: (c) => (
+        <Text size="sm" c={c.source ? undefined : 'dimmed'}>
+          {c.source?.label ?? '—'}
+        </Text>
+      ),
     },
     {
       // Дата потрапляння в CRM замість «Активність» (беклог 26.10.2026);
@@ -181,6 +183,7 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
                   assigneeId: tab === 'mine' ? me?.id : tab === 'pool' ? 'none' : undefined,
                   stage: tab === 'inWork' ? 'IN_WORK' : undefined,
                   segment,
+                  excludeClients: tab === 'leadsOnly' ? 'true' : undefined,
                 })}
                 target="_blank"
                 rel="noopener"
@@ -218,6 +221,8 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
           {(
             [
               ['all', 'Усі'],
+              // «Ліди» (без клієнтів) — лише в розділі «Ліди», де «Усі» включає й клієнтів
+              ...(isLeads ? ([['leadsOnly', 'Ліди']] as const) : []),
               ['mine', 'Мої'],
               // «Ліди в роботі» (stage IN_WORK) серед клієнтів завжди порожні
               ...(isLeads ? ([['inWork', 'Ліди в роботі']] as const) : []),
