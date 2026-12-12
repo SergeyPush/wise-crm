@@ -161,6 +161,11 @@ describe('Клієнти та воронка (етап 2)', () => {
       expect(res.body.items.map((c: { id: string }) => c.id)).toEqual([lead.id]);
     });
 
+    it('segment=clients + excludeClients=true — 400 (взаємовиключні умови)', async () => {
+      const { agent } = await loggedInUser();
+      expect((await agent.get('/clients?segment=clients&excludeClients=true')).status).toBe(400);
+    });
+
     it('segment поєднується зі stage, а не перезаписує його', async () => {
       const { agent } = await loggedInUser();
       await makeClient(ctx.prisma, { statusCode: 'CLIENT' }); // stage WON, сегмент «Клієнти»
