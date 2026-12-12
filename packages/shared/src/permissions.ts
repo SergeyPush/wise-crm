@@ -5,6 +5,7 @@
 import { Role } from './enums';
 
 export const PERMISSIONS = [
+  'client:list',
   'client:read',
   'client:create',
   'client:update',
@@ -25,6 +26,7 @@ export const PERMISSIONS = [
   'audit:read',
   'export:run',
   'web-leads:read',
+  'dashboard:read',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -39,36 +41,42 @@ export type PermissionContext = {
 
 type Rule = boolean | ((ctx: PermissionContext) => boolean);
 
+// VIEWER («Перегляд», 13.12.2026): бачить лише список «Ліди» — client:list.
+// Картка (client:read), коментарі, файли, задачі, дашборд — ні.
 const MATRIX: Record<Permission, Record<Role, Rule>> = {
-  'client:read': { ADMIN: true, USER: true },
-  'client:create': { ADMIN: true, USER: true },
-  'client:update': { ADMIN: true, USER: true },
-  'client:assign': { ADMIN: true, USER: true },
-  'client:delete': { ADMIN: true, USER: false },
-  'task:read': { ADMIN: true, USER: true },
-  'task:create': { ADMIN: true, USER: true },
-  'task:update': { ADMIN: true, USER: true },
-  'task:assign': { ADMIN: true, USER: true },
-  'task:complete': { ADMIN: true, USER: true },
-  'task:cancel': { ADMIN: true, USER: true },
+  // Список клієнтів/лідів (GET /clients) — окремо від картки (client:read)
+  'client:list': { ADMIN: true, USER: true, VIEWER: true },
+  'client:read': { ADMIN: true, USER: true, VIEWER: false },
+  'client:create': { ADMIN: true, USER: true, VIEWER: false },
+  'client:update': { ADMIN: true, USER: true, VIEWER: false },
+  'client:assign': { ADMIN: true, USER: true, VIEWER: false },
+  'client:delete': { ADMIN: true, USER: false, VIEWER: false },
+  'task:read': { ADMIN: true, USER: true, VIEWER: false },
+  'task:create': { ADMIN: true, USER: true, VIEWER: false },
+  'task:update': { ADMIN: true, USER: true, VIEWER: false },
+  'task:assign': { ADMIN: true, USER: true, VIEWER: false },
+  'task:complete': { ADMIN: true, USER: true, VIEWER: false },
+  'task:cancel': { ADMIN: true, USER: true, VIEWER: false },
   // USER удаляет только свою задачу
-  'task:delete': { ADMIN: true, USER: (ctx) => ctx.isOwner === true },
-  'comment:create': { ADMIN: true, USER: true },
-  'file:upload': { ADMIN: true, USER: true },
+  'task:delete': { ADMIN: true, USER: (ctx) => ctx.isOwner === true, VIEWER: false },
+  'comment:create': { ADMIN: true, USER: true, VIEWER: false },
+  'file:upload': { ADMIN: true, USER: true, VIEWER: false },
   // USER удаляет свою загрузку в первые 24 часа
   'file:delete': {
     ADMIN: true,
     USER: (ctx) => ctx.isOwner === true && (ctx.ageHours ?? Infinity) <= 24,
+    VIEWER: false,
   },
-  'user:manage': { ADMIN: true, USER: false },
-  'dictionary:manage': { ADMIN: true, USER: false },
-  'audit:read': { ADMIN: true, USER: false },
+  'user:manage': { ADMIN: true, USER: false, VIEWER: false },
+  'dictionary:manage': { ADMIN: true, USER: false, VIEWER: false },
+  'audit:read': { ADMIN: true, USER: false, VIEWER: false },
   // Решение пользователя 01.09.2026: экспорт — только ADMIN. Раньше право было
   // у обоих (USER — только свои), но выгрузка клиентской базы в файл — событие
   // безопасности (FR-E6), и до появления кнопки на фронте разумнее сузить круг
   // сразу, а не открывать для всех сотрудников с первого дня.
-  'export:run': { ADMIN: true, USER: false },
-  'web-leads:read': { ADMIN: true, USER: false },
+  'export:run': { ADMIN: true, USER: false, VIEWER: false },
+  'web-leads:read': { ADMIN: true, USER: false, VIEWER: false },
+  'dashboard:read': { ADMIN: true, USER: true, VIEWER: false },
 };
 
 export function can(role: Role, action: Permission, ctx: PermissionContext = {}): boolean {

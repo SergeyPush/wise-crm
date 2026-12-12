@@ -1,7 +1,23 @@
 // Значения дублируют enum'ы Prisma. Общий источник для фронта и бэка,
 // чтобы строки статусов и ролей не переписывались руками в двух местах.
 
-export const Role = { ADMIN: 'ADMIN', USER: 'USER' } as const;
+// VIEWER («Перегляд», 13.12.2026) — лише список «Ліди», без карток і змін (для маркетологів)
+export const Role = { ADMIN: 'ADMIN', USER: 'USER', VIEWER: 'VIEWER' } as const;
+
+/**
+ * VIEWER («Перегляд») — не співробітник: не призначається, не отримує
+ * сповіщень, бачить лише список «Ліди». Одне місце для перевірки на фронті й бекенді.
+ */
+export function isViewer(role: Role): boolean {
+  return role === Role.VIEWER;
+}
+
+/** Підписи ролей для UI. */
+export const ROLE_LABELS: Record<Role, string> = {
+  ADMIN: 'Адміністратор',
+  USER: 'Співробітник',
+  VIEWER: 'Перегляд',
+};
 export type Role = (typeof Role)[keyof typeof Role];
 
 export const AssigneeRole = { PRIMARY: 'PRIMARY', SECONDARY: 'SECONDARY' } as const;
@@ -30,7 +46,7 @@ export const Stage = { LEAD: 'LEAD', IN_WORK: 'IN_WORK', WON: 'WON', LOST: 'LOST
 export type Stage = (typeof Stage)[keyof typeof Stage];
 
 // Статус «Клієнт» (колишній WON, рішення 26.10.2026) ділить список на
-// «Ліди» (усе, крім нього) і «Клієнти» (лише він) — по code, не по stage.
+// «Ліди» (усі статуси, з 12.12.2026 — і він теж) і «Клієнти» (лише він) — по code, не по stage.
 export const CLIENT_STATUS_CODE = 'CLIENT';
 export const ClientSegment = { LEADS: 'leads', CLIENTS: 'clients' } as const;
 export type ClientSegment = (typeof ClientSegment)[keyof typeof ClientSegment];

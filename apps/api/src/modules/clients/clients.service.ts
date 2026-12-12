@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ErrorCode, can } from 'shared';
+import { ErrorCode, can, isViewer } from 'shared';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppException } from '../../common/app.exception';
@@ -74,7 +74,7 @@ export class ClientsService {
     const where: Prisma.ClientWhereInput = {
       deletedAt: q.deleted ? { not: null } : null,
       ...(q.statusId ? { statusId: q.statusId } : {}),
-      ...statusWhere(q.stage, q.segment),
+      ...statusWhere(q.stage, q.segment, q.excludeClients),
       ...(q.sourceId ? { sourceId: q.sourceId } : {}),
       ...(q.type ? { type: q.type } : {}),
       ...(q.tagId ? { tags: { some: { tagId: q.tagId } } } : {}),
@@ -156,7 +156,8 @@ export class ClientsService {
 
     const assigneeId = dto.assigneeId ?? actorId;
     const assignee = await this.prisma.user.findUnique({ where: { id: assigneeId } });
-    if (!assignee || !assignee.isActive) {
+    // VIEWER («Перегляд») не може бути відповідальним — він не відкриває картки
+    if (!assignee || !assignee.isActive || isViewer(assignee.role)) {
       throw new AppException(400, ErrorCode.VALIDATION_FAILED, 'Відповідального не знайдено');
     }
 
@@ -402,6 +403,10 @@ export class ClientsService {
     const users = await this.prisma.user.findMany({ where: { id: { in: userIds } } });
     if (users.length !== userIds.length) {
       throw new AppException(400, ErrorCode.VALIDATION_FAILED, 'Один з користувачів не знайдений');
+    }
+    // VIEWER («Перегляд») не може бути відповідальним — він не відкриває картки
+    if (users.some((u) => isViewer(u.role))) {
+      throw new AppException(400, ErrorCode.VALIDATION_FAILED, 'Користувача з роллю «Перегляд» не можна призначити');
     }
 
     await this.prisma.$transaction(async (tx) => {

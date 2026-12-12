@@ -23,7 +23,7 @@ import { useForm } from '@mantine/form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconDotsVertical, IconKey, IconPlus, IconUserOff } from '@tabler/icons-react';
 import { useState } from 'react';
-import { Paginated, Role } from 'shared';
+import { Paginated, ROLE_LABELS, Role } from 'shared';
 import { ApiRequestError, api } from '../../lib/api';
 import { PageHeader } from '../../components/PageHeader';
 import { EmptyState, ErrorState } from '../../components/EmptyState';
@@ -158,7 +158,7 @@ export function UsersPage() {
                     </Table.Td>
                     <Table.Td>
                       <Badge variant="light" color={u.role === 'ADMIN' ? 'brand' : 'gray'}>
-                        {u.role === 'ADMIN' ? 'Адміністратор' : 'Співробітник'}
+                        {ROLE_LABELS[u.role]}
                       </Badge>
                     </Table.Td>
                     <Table.Td>
@@ -312,8 +312,10 @@ function CreateUserDrawer({
           <Select
             label="Роль"
             data={[
-              { value: 'USER', label: 'Співробітник' },
-              { value: 'ADMIN', label: 'Адміністратор' },
+              { value: 'USER', label: ROLE_LABELS.USER },
+              { value: 'ADMIN', label: ROLE_LABELS.ADMIN },
+              // «Перегляд» (13.12.2026): лише список «Ліди», без карток і змін
+              { value: 'VIEWER', label: ROLE_LABELS.VIEWER },
             ]}
             {...form.getInputProps('role')}
           />

@@ -19,6 +19,8 @@ datasource db {
 enum Role {
   ADMIN
   USER
+  // «Перегляд» (13.12.2026): лише список «Ліди», без карток і змін
+  VIEWER
 }
 
 enum AssigneeRole {

@@ -53,6 +53,20 @@ describe('XLSX-експорт (FR-E1, FR-E2, FR-E6)', () => {
     expect(book.getWorksheet('Клієнти')!.rowCount).toBe(3); // шапка + 2 клієнти
   });
 
+  it('excludeClients=true — у файлі лише ліди, без статусу CLIENT (12.12.2026)', async () => {
+    const { agent: adminAgent } = await loggedInUser('admin@test.ua', 'ADMIN');
+    await makeClient(ctx.prisma, { displayName: 'Лід' });
+    await makeClient(ctx.prisma, { displayName: 'Клієнт', statusCode: 'CLIENT' });
+
+    const all = await loadWorkbook((await adminAgent.getBinary('/export/clients.xlsx?segment=leads')).body);
+    const onlyLeads = await loadWorkbook(
+      (await adminAgent.getBinary('/export/clients.xlsx?segment=leads&excludeClients=true')).body,
+    );
+
+    expect(all.getWorksheet('Клієнти')!.rowCount).toBe(3); // шапка + лід + клієнт
+    expect(onlyLeads.getWorksheet('Клієнти')!.rowCount).toBe(2); // шапка + лід
+  });
+
   it('файл має чотири аркуші з замороженою шапкою і автофільтром', async () => {
     const { user, agent } = await loggedInUser('full@test.ua', 'ADMIN');
     const client = await makeClient(ctx.prisma, { assigneeId: user.id });

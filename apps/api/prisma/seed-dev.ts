@@ -44,9 +44,17 @@ async function main(): Promise<void> {
     update: {},
   });
 
+  // «Перегляд» (13.12.2026) — для e2e (user-permissions.spec.ts) і ручної перевірки
+  const viewer = await prisma.user.upsert({
+    where: { email: 'viewer@dev.local' },
+    create: { email: 'viewer@dev.local', fullName: 'Маркетолог (dev)', role: 'VIEWER', passwordHash },
+    update: {},
+  });
+
   console.log('Dev-користувачі готові (лише для локальної розробки й e2e):');
   console.log(`  ${admin.email} / ${DEV_PASSWORD} (ADMIN)`);
   console.log(`  ${manager.email} / ${DEV_PASSWORD} (USER)`);
+  console.log(`  ${viewer.email} / ${DEV_PASSWORD} (VIEWER)`);
 
   await seedDemoData(admin.id, manager.id);
 }

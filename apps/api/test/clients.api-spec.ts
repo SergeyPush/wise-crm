@@ -138,7 +138,7 @@ describe('Клієнти та воронка (етап 2)', () => {
       expect(res.body.items.every((c: { assignees: unknown[] }) => c.assignees.length === 0)).toBe(true);
     });
 
-    it('segment=leads — усе, крім статусу CLIENT; segment=clients — лише CLIENT (беклог 26.10.2026)', async () => {
+    it('segment=leads — усі статуси, включно з CLIENT (12.12.2026); segment=clients — лише CLIENT', async () => {
       const { agent } = await loggedInUser();
       const lead = await makeClient(ctx.prisma, { displayName: 'Лід' });
       const client = await makeClient(ctx.prisma, { displayName: 'Клієнт', statusCode: 'CLIENT' });
@@ -147,15 +147,31 @@ describe('Клієнти та воронка (етап 2)', () => {
       const leads = await agent.get('/clients?segment=leads&limit=50');
       const clients = await agent.get('/clients?segment=clients&limit=50');
 
-      expect(ids(leads.body)).toEqual([lead.id]);
+      expect(ids(leads.body).sort()).toEqual([lead.id, client.id].sort());
       expect(ids(clients.body)).toEqual([client.id]);
+    });
+
+    it('excludeClients=true — усе, крім CLIENT (вкладка «Ліди», 12.12.2026)', async () => {
+      const { agent } = await loggedInUser();
+      const lead = await makeClient(ctx.prisma, { displayName: 'Лід' });
+      await makeClient(ctx.prisma, { displayName: 'Клієнт', statusCode: 'CLIENT' });
+
+      const res = await agent.get('/clients?segment=leads&excludeClients=true&limit=50');
+
+      expect(res.body.items.map((c: { id: string }) => c.id)).toEqual([lead.id]);
+    });
+
+    it('segment=clients + excludeClients=true — 400 (взаємовиключні умови)', async () => {
+      const { agent } = await loggedInUser();
+      expect((await agent.get('/clients?segment=clients&excludeClients=true')).status).toBe(400);
     });
 
     it('segment поєднується зі stage, а не перезаписує його', async () => {
       const { agent } = await loggedInUser();
-      await makeClient(ctx.prisma, { statusCode: 'CLIENT' }); // stage WON, але сегмент «Клієнти»
+      await makeClient(ctx.prisma, { statusCode: 'CLIENT' }); // stage WON, сегмент «Клієнти»
 
-      const res = await agent.get('/clients?segment=leads&stage=WON&limit=50');
+      // stage=LEAD + segment=clients: CLIENT має stage WON — перетин порожній
+      const res = await agent.get('/clients?segment=clients&stage=LEAD&limit=50');
 
       expect(res.body.total).toBe(0);
     });

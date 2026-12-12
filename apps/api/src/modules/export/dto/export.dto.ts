@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, IsUUID } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsBoolean, IsIn, IsOptional, IsString, IsUUID } from 'class-validator';
 import { TaskType } from 'shared';
 
 /** FR-E1: той самий набір фільтрів, що на екрані списку клієнтів — «що бачить, те й отримує». */
@@ -19,10 +20,16 @@ export class ExportClientsQueryDto {
   @IsIn(['LEAD', 'IN_WORK', 'WON', 'LOST'])
   stage?: string;
 
-  @ApiPropertyOptional({ description: 'leads — усе, крім статусу CLIENT; clients — лише CLIENT' })
+  @ApiPropertyOptional({ description: 'leads — усі статуси, включно з CLIENT; clients — лише CLIENT' })
   @IsOptional()
   @IsIn(['leads', 'clients'])
   segment?: string;
+
+  @ApiPropertyOptional({ description: 'true — усе, крім статусу CLIENT (вкладка «Ліди»)' })
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  @IsBoolean()
+  excludeClients?: boolean;
 
   @ApiPropertyOptional({ description: 'uuid або "none"' })
   @IsOptional()

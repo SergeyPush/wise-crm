@@ -32,12 +32,12 @@ const dashboardRoute = createRoute({
   component: () => <RequireAuth>{(me) => <DashboardPage me={me} />}</RequireAuth>,
 });
 
-// «Ліди» — усе, крім статусу «Клієнт»; «Клієнти» — лише він (рішення 26.10.2026).
+// «Ліди» — усі статуси, включно з «Клієнт» (рішення 12.12.2026); «Клієнти» — лише він.
 // Картка спільна (/clients/$clientId): URL не міняється при переході лід → клієнт.
 const leadsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/leads',
-  component: () => <RequireAuth>{() => <ClientsPage segment="leads" />}</RequireAuth>,
+  component: () => <RequireAuth allowViewer>{() => <ClientsPage segment="leads" />}</RequireAuth>,
 });
 
 const clientsRoute = createRoute({
@@ -67,7 +67,7 @@ const taskCardRoute = createRoute({
 const profileRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/profile',
-  component: () => <RequireAuth>{(me) => <ProfilePage me={me} />}</RequireAuth>,
+  component: () => <RequireAuth allowViewer>{(me) => <ProfilePage me={me} />}</RequireAuth>,
 });
 
 const usersRoute = createRoute({
