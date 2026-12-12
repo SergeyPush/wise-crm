@@ -1,7 +1,7 @@
 import { Center, Loader, Stack, Text, Title, Button } from '@mantine/core';
 import { Link, Navigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { Role } from 'shared';
+import { Role, isViewer } from 'shared';
 import { Me, useMe } from '../features/auth/useAuth';
 import { AppShell } from './AppShell';
 import { OnboardingPage } from '../features/auth/OnboardingPage';
@@ -45,7 +45,7 @@ export function RequireAuth({
   // VIEWER («Перегляд», 13.12.2026) бачить лише «Ліди» і свій профіль —
   // решта екранів (дашборд, картка, задачі) редиректить на «Ліди».
   // Справжня заборона — на бекенді (client:read, task:read, dashboard:read).
-  if (me.role === Role.VIEWER && !allowViewer) {
+  if (isViewer(me.role) && !allowViewer) {
     return <Navigate to="/leads" replace />;
   }
 

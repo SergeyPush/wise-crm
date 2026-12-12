@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ErrorCode, can } from 'shared';
+import { ErrorCode, can, isViewer } from 'shared';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppException } from '../../common/app.exception';
@@ -155,7 +155,7 @@ export class ClientsService {
     const assigneeId = dto.assigneeId ?? actorId;
     const assignee = await this.prisma.user.findUnique({ where: { id: assigneeId } });
     // VIEWER («Перегляд») не може бути відповідальним — він не відкриває картки
-    if (!assignee || !assignee.isActive || assignee.role === 'VIEWER') {
+    if (!assignee || !assignee.isActive || isViewer(assignee.role)) {
       throw new AppException(400, ErrorCode.VALIDATION_FAILED, 'Відповідального не знайдено');
     }
 
@@ -376,7 +376,7 @@ export class ClientsService {
       throw new AppException(400, ErrorCode.VALIDATION_FAILED, 'Один з користувачів не знайдений');
     }
     // VIEWER («Перегляд») не може бути відповідальним — він не відкриває картки
-    if (users.some((u) => u.role === 'VIEWER')) {
+    if (users.some((u) => isViewer(u.role))) {
       throw new AppException(400, ErrorCode.VALIDATION_FAILED, 'Користувача з роллю «Перегляд» не можна призначити');
     }
 

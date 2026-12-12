@@ -14,7 +14,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Link, useRouterState } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { CLIENT_STATUS_CODE, Paginated, endOfKyivDay } from 'shared';
+import { CLIENT_STATUS_CODE, Paginated, endOfKyivDay, isViewer as isViewerRole } from 'shared';
 import { api } from '../lib/api';
 import { Me, useLogout } from '../features/auth/useAuth';
 import { ClientCard, ClientListItem } from '../features/clients/types';
@@ -47,7 +47,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const isAdmin = me.role === 'ADMIN';
-  const isViewer = me.role === 'VIEWER';
+  const isViewer = isViewerRole(me.role);
 
   // Бейджей в навигации ровно два и больше не заводить: если их много,
   // на них перестают смотреть (06-ui-layout.md). «Задачі» — прострочені +

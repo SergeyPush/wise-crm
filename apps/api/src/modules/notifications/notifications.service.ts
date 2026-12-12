@@ -3,6 +3,7 @@ import { Prisma, Priority } from '@prisma/client';
 import { isKyivQuietHours, kyivHour, startOfKyivDay } from 'shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { catalogEntry } from './notification-catalog';
+import { STAFF_WHERE } from '../../common/staff-where';
 
 export type NotificationInput = {
   type: string;
@@ -48,7 +49,7 @@ export class NotificationsService {
   async notifyAllActive(data: NotificationInput, tx?: Prisma.TransactionClient): Promise<void> {
     const db = tx ?? this.prisma;
     // VIEWER («Перегляд») сповіщень не отримує — картку з посилання він не відкриє
-    const users = await db.user.findMany({ where: { isActive: true, role: { not: 'VIEWER' } }, select: { id: true } });
+    const users = await db.user.findMany({ where: { isActive: true, ...STAFF_WHERE }, select: { id: true } });
     if (!users.length) return;
     const priority = data.priority ?? catalogEntry(data.type).priority;
     // Цикл, а не createMany: кожному повідомленню потрібен власний рядок

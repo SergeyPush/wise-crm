@@ -2,7 +2,8 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Agent } from './helpers/agent';
 import { TestApp, createTestApp, resetData } from './helpers/app';
-import { DEFAULT_PASSWORD, makeClient, makeUser } from './helpers/factories';
+import { DEFAULT_PASSWORD, makeClient, makeTask, makeUser } from './helpers/factories';
+import { DigestService } from '../src/modules/digest/digest.service';
 
 /**
  * Роль VIEWER («Перегляд», 13.12.2026): лише список «Ліди» (GET /clients),
@@ -49,7 +50,7 @@ describe('Роль «Перегляд» (VIEWER)', () => {
 
     expect((await agent.get(`/clients/${client.id}`)).status).toBe(403);
     expect((await agent.get(`/clients/${client.id}/activity`)).status).toBe(403);
-    expect((await agent.get(`/comments?clientId=${client.id}`)).status).toBe(403);
+    expect((await agent.get(`/comments?entityType=client&entityId=${client.id}`)).status).toBe(403);
     expect((await agent.get(`/files?clientId=${client.id}`)).status).toBe(403);
   });
 
@@ -61,7 +62,7 @@ describe('Роль «Перегляд» (VIEWER)', () => {
     expect((await agent.patch(`/clients/${client.id}`, { displayName: 'Змінено' })).status).toBe(403);
     expect((await agent.post(`/clients/${client.id}/status`, { statusId: client.statusId })).status).toBe(403);
     expect((await agent.post(`/clients/${client.id}/claim`)).status).toBe(403);
-    expect((await agent.post('/comments', { clientId: client.id, body: 'Текст' })).status).toBe(403);
+    expect((await agent.post('/comments', { entityType: 'client', entityId: client.id, body: 'Текст' })).status).toBe(403);
   });
 
   it('не бачить дашборд, задачі й експорт — 403', async () => {
@@ -112,5 +113,84 @@ describe('Роль «Перегляд» (VIEWER)', () => {
 
     expect(await ctx.prisma.notification.count({ where: { userId: user.id, type: 'web_lead' } })).toBe(1);
     expect(await ctx.prisma.notification.count({ where: { userId: viewer.id } })).toBe(0);
+  });
+
+  it('не отримує ранковий дайджест і не може надіслати тестовий — 403', async () => {
+    const { user: viewer, agent } = await loggedIn('viewer@test.ua', 'VIEWER');
+    await makeClient(ctx.prisma); // нерозподілений — для звичайного користувача дайджест був би непорожнім
+
+    await ctx.app.get(DigestService).buildAndSendDigest(8); // digestHour дефолтний — 8
+
+    expect(await ctx.prisma.notification.count({ where: { userId: viewer.id, type: 'digest' } })).toBe(0);
+    expect((await agent.post('/me/digest/test')).status).toBe(403);
+  });
+
+  it('не потрапляє в розріз по менеджерах на дашборді ADMIN', async () => {
+    const { agent } = await loggedIn('admin@test.ua', 'ADMIN');
+    const viewer = await makeUser(ctx.prisma, { email: 'viewer@test.ua', role: 'VIEWER' });
+
+    const res = await agent.get('/dashboard');
+
+    expect(res.status).toBe(200);
+    const ids = res.body.perManager.map((m: { userId: string }) => m.userId);
+    expect(ids.length).toBeGreaterThan(0); // сам ADMIN у розрізі є — перевірка не порожня
+    expect(ids).not.toContain(viewer.id);
+  });
+
+  it('згадка в коментарі не створює йому сповіщення', async () => {
+    const { agent } = await loggedIn('user@test.ua', 'USER');
+    const viewer = await makeUser(ctx.prisma, { email: 'viewer@test.ua', role: 'VIEWER' });
+    const client = await makeClient(ctx.prisma);
+
+    const res = await agent.post('/comments', {
+      entityType: 'client',
+      entityId: client.id,
+      body: 'Гляньте',
+      mentionedUserIds: [viewer.id],
+    });
+
+    expect(res.status).toBe(201);
+    expect(res.body.mentions).toEqual([]);
+    expect(await ctx.prisma.notification.count({ where: { userId: viewer.id } })).toBe(0);
+  });
+
+  it('не можна переназначити на нього задачу через PATCH /tasks/:id — 400', async () => {
+    const { user, agent } = await loggedIn('user@test.ua', 'USER');
+    const viewer = await makeUser(ctx.prisma, { email: 'viewer@test.ua', role: 'VIEWER' });
+    const task = await makeTask(ctx.prisma, user.id, { assigneeId: user.id });
+
+    expect((await agent.patch(`/tasks/${task.id}`, { assigneeId: viewer.id })).status).toBe(400);
+  });
+
+  describe('зміна ролі на «Перегляд» (PATCH /users/:id)', () => {
+    it('400, якщо в користувача є клієнти чи відкриті задачі', async () => {
+      const { agent } = await loggedIn('admin@test.ua', 'ADMIN');
+      const manager = await makeUser(ctx.prisma, { email: 'manager@test.ua' });
+      await makeClient(ctx.prisma, { assigneeId: manager.id });
+
+      const res = await agent.patch(`/users/${manager.id}`, { role: 'VIEWER' });
+
+      expect(res.status).toBe(400);
+      expect((await ctx.prisma.user.findUnique({ where: { id: manager.id } }))!.role).toBe('USER');
+    });
+
+    it('400 і за відкриту задачу без клієнтів', async () => {
+      const { user: admin, agent } = await loggedIn('admin@test.ua', 'ADMIN');
+      const manager = await makeUser(ctx.prisma, { email: 'manager@test.ua' });
+      await makeTask(ctx.prisma, admin.id, { assigneeId: manager.id });
+
+      expect((await agent.patch(`/users/${manager.id}`, { role: 'VIEWER' })).status).toBe(400);
+    });
+
+    it('200, якщо назначень немає (завершені задачі не рахуються)', async () => {
+      const { user: admin, agent } = await loggedIn('admin@test.ua', 'ADMIN');
+      const manager = await makeUser(ctx.prisma, { email: 'manager@test.ua' });
+      await makeTask(ctx.prisma, admin.id, { assigneeId: manager.id, status: 'DONE' });
+
+      const res = await agent.patch(`/users/${manager.id}`, { role: 'VIEWER' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.role).toBe('VIEWER');
+    });
   });
 });

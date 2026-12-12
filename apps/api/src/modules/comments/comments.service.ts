@@ -6,6 +6,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ActivityService } from '../activity/activity.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateCommentDto, ListCommentsQueryDto } from './dto/comment.dto';
+import { STAFF_WHERE } from '../../common/staff-where';
 
 /** FR-2.16 (лента): коментар одразу пише подію в activity_events. */
 @Injectable()
@@ -58,7 +59,7 @@ export class CommentsService {
     const mentionedUsers = requestedIds.length
       ? await this.prisma.user.findMany({
           // VIEWER («Перегляд») коментарів не бачить — згадка йому марна
-          where: { id: { in: requestedIds }, isActive: true, role: { not: 'VIEWER' } },
+          where: { id: { in: requestedIds }, isActive: true, ...STAFF_WHERE },
           select: { id: true },
         })
       : [];

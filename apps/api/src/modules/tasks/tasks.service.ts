@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma, Priority, TaskStatus } from '@prisma/client';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { endOfKyivDay, endOfKyivDayPlus, endOfNextKyivWeek, kyivDateParts } from '../../common/utils/calendar.util';
-import { ErrorCode, TASK_TYPES_REQUIRING_RESULT, TaskType, can } from 'shared';
+import { ErrorCode, TASK_TYPES_REQUIRING_RESULT, TaskType, can, isViewer } from 'shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppException } from '../../common/app.exception';
 import { PaginationQueryDto, paginated } from '../../common/dto/pagination.dto';
@@ -109,7 +109,7 @@ export class TasksService {
     if (assigneeId) {
       const assignee = await this.prisma.user.findUnique({ where: { id: assigneeId } });
       // VIEWER («Перегляд») задач не бачить — виконавцем бути не може
-      if (!assignee || !assignee.isActive || assignee.role === 'VIEWER') {
+      if (!assignee || !assignee.isActive || isViewer(assignee.role)) {
         throw new AppException(400, ErrorCode.VALIDATION_FAILED, 'Виконавця не знайдено');
       }
     }
@@ -183,7 +183,7 @@ export class TasksService {
     if (dto.assigneeId) {
       const assignee = await this.prisma.user.findUnique({ where: { id: dto.assigneeId } });
       // VIEWER («Перегляд») задач не бачить — виконавцем бути не може
-      if (!assignee || !assignee.isActive || assignee.role === 'VIEWER') {
+      if (!assignee || !assignee.isActive || isViewer(assignee.role)) {
         throw new AppException(400, ErrorCode.VALIDATION_FAILED, 'Виконавця не знайдено');
       }
     }

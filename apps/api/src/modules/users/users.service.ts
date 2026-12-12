@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
-import { AUTH, ErrorCode } from 'shared';
+import { AUTH, ErrorCode, Role } from 'shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppException } from '../../common/app.exception';
 import { PaginationQueryDto, paginated } from '../../common/dto/pagination.dto';
@@ -9,6 +9,7 @@ import { AuditService } from '../audit/audit.service';
 import { PasswordService } from '../auth/password.service';
 import { TokenService } from '../auth/token.service';
 import { CreateUserDto, ListUsersQueryDto, UpdateUserDto } from './dto/user.dto';
+import { STAFF_WHERE } from '../../common/staff-where';
 
 const PUBLIC_FIELDS = {
   id: true,
@@ -122,6 +123,25 @@ export class UsersService {
         ErrorCode.USER_PROTECTED,
         'Роль власника системи змінюється лише через CLI',
       );
+    }
+
+    // VIEWER («Перегляд») не може бути відповідальним/виконавцем: переводити
+    // в цю роль можна лише людину без клієнтів і відкритих задач — інакше вони
+    // повиснуть на користувачі, який їх навіть не відкриє.
+    if (dto.role === Role.VIEWER && target.role !== Role.VIEWER) {
+      const [clients, tasks] = await Promise.all([
+        this.prisma.clientAssignee.count({ where: { userId: id, client: { deletedAt: null } } }),
+        this.prisma.task.count({
+          where: { assigneeId: id, status: { in: ['OPEN', 'IN_PROGRESS'] }, deletedAt: null },
+        }),
+      ]);
+      if (clients || tasks) {
+        throw new AppException(
+          400,
+          ErrorCode.VALIDATION_FAILED,
+          `Спершу передайте іншим клієнтів (${clients}) і відкриті задачі (${tasks}) — роль «Перегляд» не може бути відповідальною`,
+        );
+      }
     }
 
     if (dto.email && dto.email !== target.email) {
@@ -338,7 +358,7 @@ export class UsersService {
   async lite() {
     return this.prisma.user.findMany({
       // VIEWER («Перегляд») не може бути відповідальним/виконавцем і не згадується
-      where: { isActive: true, role: { not: 'VIEWER' } },
+      where: { isActive: true, ...STAFF_WHERE },
       select: { id: true, fullName: true },
       orderBy: { fullName: 'asc' },
     });

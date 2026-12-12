@@ -6,6 +6,7 @@ import { endOfKyivDay, isKyivWeekday, startOfKyivDay } from '../../common/utils/
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AlertsService } from '../../common/alerts/alerts.service';
+import { STAFF_WHERE } from '../../common/staff-where';
 
 const INACTIVE_DAYS_DEFAULT = 7;
 
@@ -46,7 +47,7 @@ export class DigestService {
     const unassignedPool = await this.prisma.client.count({ where: { assignees: { none: {} }, deletedAt: null } });
     const users = await this.prisma.user.findMany({
       // VIEWER («Перегляд») дайджест не отримує — задач і карток у нього немає
-      where: { isActive: true, digestHour: hour, role: { not: 'VIEWER' } },
+      where: { isActive: true, digestHour: hour, ...STAFF_WHERE },
       select: { id: true, role: true },
     });
 

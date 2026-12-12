@@ -3,6 +3,7 @@ import { APP_SETTINGS } from 'shared';
 import { endOfKyivDay, startOfKyivDay } from '../../common/utils/calendar.util';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DashboardQueryDto } from './dto/dashboard.dto';
+import { STAFF_WHERE } from '../../common/staff-where';
 
 const DEFAULT_PROPOSAL_NO_REPLY_DAYS = 5;
 const INACTIVE_DAYS_DEFAULT = 7;
@@ -183,7 +184,7 @@ export class DashboardService {
   private async perManagerBreakdown(period: Period) {
     // VIEWER («Перегляд») — не менеджер, у розрізі не показуємо
     const managers = await this.prisma.user.findMany({
-      where: { isActive: true, role: { not: 'VIEWER' } },
+      where: { isActive: true, ...STAFF_WHERE },
       select: { id: true, fullName: true },
     });
     const wonStatuses = await this.prisma.clientStatus.findMany({ where: { stage: 'WON' }, select: { id: true } });

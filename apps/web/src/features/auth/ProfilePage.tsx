@@ -2,7 +2,7 @@ import { Alert, Button, Code, CopyButton, Group, Paper, PasswordInput, Select, S
 import { useForm } from '@mantine/form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { AUTH } from 'shared';
+import { AUTH, isViewer } from 'shared';
 import { ApiRequestError, api } from '../../lib/api';
 import { PageHeader } from '../../components/PageHeader';
 import { Me } from './useAuth';
@@ -14,7 +14,8 @@ export function ProfilePage({ me }: { me: Me }) {
       <Stack maw={560}>
         <ProfileForm me={me} />
         <PasswordForm />
-        <TelegramForm me={me} />
+        {/* VIEWER («Перегляд») сповіщень не отримує — Telegram йому ні до чого */}
+        {!isViewer(me.role) && <TelegramForm me={me} />}
       </Stack>
     </>
   );
@@ -33,6 +34,8 @@ function ProfileForm({ me }: { me: Me }) {
   const form = useForm({
     initialValues: { fullName: me.fullName, phone: me.phone ?? '', digestHour: String(me.digestHour) },
   });
+  // VIEWER («Перегляд») дайджест не отримує — ні вибору години, ні «Надіслати зараз»
+  const showDigest = !isViewer(me.role);
 
   const mutation = useMutation({
     mutationFn: (values: typeof form.values) =>
@@ -58,12 +61,14 @@ function ProfileForm({ me }: { me: Me }) {
           <Title order={5}>Особисті дані</Title>
           <TextInput label="ПІБ" {...form.getInputProps('fullName')} />
           <TextInput label="Телефон" {...form.getInputProps('phone')} />
-          <Select
-            label="Час ранкового дайджесту"
-            description="Лише в будні, і лише якщо є що показати (backlog 27.08.2026)"
-            data={DIGEST_HOUR_OPTIONS}
-            {...form.getInputProps('digestHour')}
-          />
+          {showDigest && (
+            <Select
+              label="Час ранкового дайджесту"
+              description="Лише в будні, і лише якщо є що показати (backlog 27.08.2026)"
+              data={DIGEST_HOUR_OPTIONS}
+              {...form.getInputProps('digestHour')}
+            />
+          )}
           <Group>
             <Button type="submit" loading={mutation.isPending}>
               Зберегти
@@ -79,16 +84,18 @@ function ProfileForm({ me }: { me: Me }) {
               {testError}
             </Alert>
           )}
-          <Group>
-            <Button type="button" variant="light" loading={sendNow.isPending} onClick={() => sendNow.mutate()}>
-              Надіслати дайджест зараз
-            </Button>
-            {testSent && (
-              <Text size="sm" c="green">
-                Надіслано
-              </Text>
-            )}
-          </Group>
+          {showDigest && (
+            <Group>
+              <Button type="button" variant="light" loading={sendNow.isPending} onClick={() => sendNow.mutate()}>
+                Надіслати дайджест зараз
+              </Button>
+              {testSent && (
+                <Text size="sm" c="green">
+                  Надіслано
+                </Text>
+              )}
+            </Group>
+          )}
         </Stack>
       </form>
     </Paper>

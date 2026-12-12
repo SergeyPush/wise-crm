@@ -19,7 +19,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { DataTable, type DataTableColumn } from 'mantine-datatable';
 import { useContextMenu } from 'mantine-contextmenu';
 import { useEffect, useState } from 'react';
-import { ClientSegment, Paginated } from 'shared';
+import { ClientSegment, Paginated, isViewer } from 'shared';
 import { ApiRequestError, api } from '../../lib/api';
 import { TAX_SYSTEM_LABELS, formatDate, formatRelative } from '../../lib/format';
 import { PageHeader } from '../../components/PageHeader';
@@ -63,7 +63,7 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
   const { data: me } = useMe();
   const can = useCan(me);
   // VIEWER («Перегляд», 13.12.2026): лише список — без картки, меню дій і виділення
-  const readOnly = !can('client:read');
+  const readOnly = me ? isViewer(me.role) : false;
   const { showContextMenu } = useContextMenu();
   const actions = useClientActions();
   const [createOpened, createHandlers] = useDisclosure(false);

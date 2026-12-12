@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ErrorCode, Role, permissionsFor } from 'shared';
+import { ErrorCode, Role, isViewer, permissionsFor } from 'shared';
 import { AppException } from '../../common/app.exception';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AllowOnboarding } from '../../common/decorators/allow-onboarding.decorator';
@@ -92,6 +92,8 @@ export class MeController {
   @Post('digest/test')
   @ApiOperation({ summary: "«Надіслати зараз» — ручна перевірка, не чекаючи свою digestHour (backlog 27.08.2026)" })
   async digestTest(@CurrentUser() user: AuthUser) {
+    // VIEWER («Перегляд») дайджест не отримує — і тестовий теж (у ньому лічильник пулу)
+    if (isViewer(user.role)) throw new AppException(403, ErrorCode.FORBIDDEN, 'Недостатньо прав');
     await this.digest.sendDigestNow(user.id);
     return { ok: true };
   }

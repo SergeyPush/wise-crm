@@ -418,4 +418,9 @@ href=... target="_blank"`), не `fetch`+`blob`: сесія в httpOnly cookie,
   редиректить на `/leads`. У меню лише «Ліди», без глобального пошуку.
   На «Лідах» — без кліку в картку, ПКМ, «⋮», виділення і «Новий лід».
   У «Користувачах» — роль «Перегляд» у формі створення.
-- Тести: `apps/api/test/viewer.api-spec.ts`, матриця в `permissions.spec.ts`.
+- Тести: `apps/api/test/viewer.api-spec.ts`, матриця в `permissions.spec.ts`,
+  e2e «права очима VIEWER» у `user-permissions.spec.ts` (`viewer@dev.local` у `seed-dev.ts`).
+- Після код-рев'ю: `POST /me/digest/test` для VIEWER — 403; перевести в
+  «Перегляд» людину з клієнтами чи відкритими задачами — 400 (спершу передати);
+  у «Профілі» VIEWER не бачить дайджест і Telegram; перевірки зведені в
+  `isViewer()` (shared) і `STAFF_WHERE` (`common/staff-where.ts`).

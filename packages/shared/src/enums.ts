@@ -4,6 +4,14 @@
 // VIEWER («Перегляд», 13.12.2026) — лише список «Ліди», без карток і змін (для маркетологів)
 export const Role = { ADMIN: 'ADMIN', USER: 'USER', VIEWER: 'VIEWER' } as const;
 
+/**
+ * VIEWER («Перегляд») — не співробітник: не призначається, не отримує
+ * сповіщень, бачить лише список «Ліди». Одне місце для перевірки на фронті й бекенді.
+ */
+export function isViewer(role: Role): boolean {
+  return role === Role.VIEWER;
+}
+
 /** Підписи ролей для UI. */
 export const ROLE_LABELS: Record<Role, string> = {
   ADMIN: 'Адміністратор',
