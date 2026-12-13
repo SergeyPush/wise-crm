@@ -13,6 +13,7 @@ import '@fastify/static';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppModule } from './app.module';
+import { setStaticCacheHeaders } from './common/static/static-cache';
 import { MAX_FILE_BYTES } from './modules/files/file-limits';
 import { PrismaService } from './prisma/prisma.service';
 
@@ -84,14 +85,8 @@ async function bootstrap(): Promise<void> {
       prefix: '/',
       // Свой Cache-Control вместо дефолтного max-age=0 от @fastify/static
       cacheControl: false,
-      setHeaders: (res, path) => {
-        // Файлы с хешем в имени кэшируются навсегда, index.html — никогда
-        if (path.includes('/assets/')) {
-          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-        } else {
-          res.setHeader('Cache-Control', 'no-cache');
-        }
-      },
+      // Логика и каст типов — в static-cache.ts (там же тест с настоящим плагином)
+      setHeaders: setStaticCacheHeaders,
     });
     // SPA-fallback живёт в AllExceptionsFilter: Nest занимает
     // setNotFoundHandler под себя ещё на init и второй раз его ставить нельзя.
