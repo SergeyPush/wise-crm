@@ -10,10 +10,10 @@ import fastifyHelmet from '@fastify/helmet';
 import fastifyMultipart from '@fastify/multipart';
 // Без значения: только даёт декларацию reply.sendFile() (используется в AllExceptionsFilter для SPA-fallback)
 import '@fastify/static';
-import type { FastifyReply } from 'fastify';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppModule } from './app.module';
+import { setStaticCacheHeaders } from './common/static/static-cache';
 import { MAX_FILE_BYTES } from './modules/files/file-limits';
 import { PrismaService } from './prisma/prisma.service';
 
@@ -85,17 +85,8 @@ async function bootstrap(): Promise<void> {
       prefix: '/',
       // Свой Cache-Control вместо дефолтного max-age=0 от @fastify/static
       cacheControl: false,
-      setHeaders: (res, path) => {
-        // @fastify/static ≥10 передаёт сюда FastifyReply (у него нет setHeader),
-        // а типы Nest 11 всё ещё описывают raw-ответ — отсюда каст
-        const reply = res as unknown as FastifyReply;
-        // Файлы с хешем в имени кэшируются навсегда, index.html — никогда
-        if (path.includes('/assets/')) {
-          reply.header('Cache-Control', 'public, max-age=31536000, immutable');
-        } else {
-          reply.header('Cache-Control', 'no-cache');
-        }
-      },
+      // Логика и каст типов — в static-cache.ts (там же тест с настоящим плагином)
+      setHeaders: setStaticCacheHeaders,
     });
     // SPA-fallback живёт в AllExceptionsFilter: Nest занимает
     // setNotFoundHandler под себя ещё на init и второй раз его ставить нельзя.
