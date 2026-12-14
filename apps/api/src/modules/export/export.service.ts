@@ -7,7 +7,9 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { TelegramService } from '../telegram/telegram.service';
+import { UTM_FIELDS } from 'shared';
 import { statusWhere } from '../clients/client-segment';
+import { utmWhere } from '../clients/utm-filter';
 import { ExportClientsQueryDto, ExportTasksQueryDto } from './dto/export.dto';
 
 // FR-E2: реквізити текстом — інакше Excel зжере провідний нуль у ЄДРПОУ.
@@ -101,6 +103,7 @@ export class ExportService {
       ...(q.statusId ? { statusId: q.statusId } : {}),
       ...statusWhere(q.stage, q.segment, q.excludeClients),
       ...(q.sourceId ? { sourceId: q.sourceId } : {}),
+      ...utmWhere(q.utmSource, q.utmCampaign),
       ...(q.tagId ? { tags: { some: { tagId: q.tagId } } } : {}),
       ...(q.q ? { displayName: { contains: q.q, mode: 'insensitive' } } : {}),
     };
@@ -199,6 +202,8 @@ export class ExportService {
       { header: 'Дата договору', key: 'contractDate', width: 14 },
       { header: 'Відповідальний', key: 'primaryAssignee', width: 24 },
       { header: 'Створено', key: 'createdAt', width: 18 },
+      // Мітки реклами — в кінці, щоб не зсувати звичні колонки (docs/crm-utm-spec.md)
+      ...UTM_FIELDS.map((f) => ({ header: f.raw, key: f.key, width: 18, style: TEXT_FORMAT })),
     ];
     for (const c of clients) {
       const primary = c.assignees.find((a) => a.role === 'PRIMARY');
@@ -225,6 +230,7 @@ export class ExportService {
         contractDate: c.contractDate,
         primaryAssignee: primary?.user.fullName ?? '',
         createdAt: c.createdAt,
+        ...Object.fromEntries(UTM_FIELDS.map((f) => [f.key, c[f.key]])),
       });
     }
     this.finalize(sheet);

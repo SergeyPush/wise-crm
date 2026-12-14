@@ -56,7 +56,7 @@ describe('Довідники: CRUD чотирьох редагованих (ро
 
   it('системне джерело «Сайт» не можна деактивувати', async () => {
     const agent = await loggedInUser('ADMIN');
-    const website = await ctx.prisma.leadSource.findFirstOrThrow({ where: { isSystem: true } });
+    const website = await ctx.prisma.leadSource.findFirstOrThrow({ where: { code: 'WEBSITE' } });
 
     const res = await agent.patch(`/dictionaries/lead-sources/${website.id}`, { isActive: false });
     expect(res.status).toBe(400);

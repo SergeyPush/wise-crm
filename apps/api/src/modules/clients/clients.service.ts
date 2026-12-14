@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ErrorCode, can, isViewer } from 'shared';
+import { ErrorCode, UTM_FIELDS, UtmKey, can, isViewer } from 'shared';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppException } from '../../common/app.exception';
@@ -10,6 +10,7 @@ import { isValidEdrpou, isValidRnokpp } from '../../common/utils/validators.util
 import { ActivityService, diffChanged } from '../activity/activity.service';
 import { AuditService } from '../audit/audit.service';
 import { statusWhere } from './client-segment';
+import { utmWhere } from './utm-filter';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
   AddTagDto,
@@ -33,6 +34,8 @@ const CARD_INCLUDE = {
   tags: { include: { tag: true } },
 } satisfies Prisma.ClientInclude;
 
+const UTM_SELECT = Object.fromEntries(UTM_FIELDS.map((f) => [f.key, true])) as Record<UtmKey, true>;
+
 const LIST_SELECT = {
   id: true,
   displayName: true,
@@ -46,6 +49,8 @@ const LIST_SELECT = {
   updatedAt: true,
   lastActivityAt: true,
   deletedAt: true,
+  // Мітки реклами (first touch) — у списку «Ліди» їх бачать усі ролі, включно з VIEWER
+  ...UTM_SELECT,
   status: { select: { code: true, label: true, color: true, stage: true } },
   source: { select: { code: true, label: true } },
   assignees: { select: { role: true, user: { select: { id: true, fullName: true } } } },
@@ -76,6 +81,7 @@ export class ClientsService {
       ...(q.statusId ? { statusId: q.statusId } : {}),
       ...statusWhere(q.stage, q.segment, q.excludeClients),
       ...(q.sourceId ? { sourceId: q.sourceId } : {}),
+      ...utmWhere(q.utmSource, q.utmCampaign),
       ...(q.type ? { type: q.type } : {}),
       ...(q.tagId ? { tags: { some: { tagId: q.tagId } } } : {}),
       ...(q.assigneeId === 'none'

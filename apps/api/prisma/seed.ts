@@ -42,6 +42,10 @@ const DOCUMENT_CATEGORIES = [
 // «Сайт» системный: его проставляет обработчик веб-заявок (FR-W5).
 const LEAD_SOURCES = [
   { code: 'WEBSITE', label: 'Сайт', sortOrder: 10, isSystem: true },
+  // UTM (14.12.2026): ставить WebLeadsService за мітками заявки — системні,
+  // щоб код не змінили й не вимкнули (на код посилається resolveLeadSource)
+  { code: 'GOOGLE_ADS', label: 'Google Ads', sortOrder: 11, isSystem: true },
+  { code: 'META_ADS', label: 'Facebook/Instagram', sortOrder: 12, isSystem: true },
   { code: 'REFERRAL', label: 'Рекомендація', sortOrder: 20 },
   { code: 'ADS', label: 'Реклама', sortOrder: 30 },
   { code: 'COLD_CALL', label: 'Холодний обдзвін', sortOrder: 40 },
@@ -91,6 +95,21 @@ const WEB_FORM_MAPPINGS = [
   // mappedValue навмисно у форматі, який розуміє toBool() (FR-W4).
   { field: 'DiyaCity', rawValue: 'startup', targetPath: 'client.isDiiaCity', mappedValue: 'так' },
   { field: 'DiyaCity', rawValue: 'general_resident', targetPath: 'client.isDiiaCity', mappedValue: 'так' },
+  // UTM (docs/crm-utm-spec.md): utm_source (у нижньому регістрі) → код LeadSource.
+  // Мапінг лише для реклами з явним джерелом; ID кліку (gclid/fbclid…) мають
+  // пріоритет і мапляться в коді. Невідоме utm_source лишає «Сайт» без помилки.
+  ...['google', 'adwords', 'google_ads'].map((rawValue) => ({
+    field: 'utm_source',
+    rawValue,
+    targetPath: 'client.source',
+    mappedValue: 'GOOGLE_ADS',
+  })),
+  ...['facebook', 'fb', 'instagram', 'ig', 'meta'].map((rawValue) => ({
+    field: 'utm_source',
+    rawValue,
+    targetPath: 'client.source',
+    mappedValue: 'META_ADS',
+  })),
 ] as const;
 
 const APP_SETTINGS = [

@@ -34,3 +34,30 @@ export const COOKIE = {
 } as const;
 
 export const CSRF_HEADER = 'x-csrf-token';
+
+/**
+ * Рекламні мітки заявки з сайту (docs/crm-utm-spec.md). `key` — колонка в
+ * `Client`/`WebLead`, `raw` — ім'я поля в JSON від сайту, `label` — підпис у UI.
+ * Один список на бек, фронт і експорт: нова мітка додається тут.
+ */
+export const UTM_FIELDS = [
+  { key: 'utmSource', raw: 'utm_source', label: 'Джерело (utm_source)' },
+  { key: 'utmMedium', raw: 'utm_medium', label: 'Тип трафіку (utm_medium)' },
+  { key: 'utmCampaign', raw: 'utm_campaign', label: 'Кампанія (utm_campaign)' },
+  { key: 'utmTerm', raw: 'utm_term', label: 'Ключове слово (utm_term)' },
+  { key: 'utmContent', raw: 'utm_content', label: 'Оголошення (utm_content)' },
+  { key: 'gclid', raw: 'gclid', label: 'Google Ads клік (gclid)' },
+  { key: 'gbraid', raw: 'gbraid', label: 'Google Ads iOS-застосунок (gbraid)' },
+  { key: 'wbraid', raw: 'wbraid', label: 'Google Ads iOS-веб (wbraid)' },
+  { key: 'fbclid', raw: 'fbclid', label: 'Facebook/Instagram клік (fbclid)' },
+] as const;
+export type UtmKey = (typeof UTM_FIELDS)[number]['key'];
+export type UtmValues = Record<UtmKey, string | null>;
+export const UTM_MAX_LENGTH = 500; // ліміт зі специфікації сайту
+
+/** Системні джерела ліда, які CRM ставить сама за мітками (FR-W5 + UTM). */
+export const LEAD_SOURCE_CODES = {
+  WEBSITE: 'WEBSITE',
+  GOOGLE_ADS: 'GOOGLE_ADS',
+  META_ADS: 'META_ADS',
+} as const;

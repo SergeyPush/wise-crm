@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsIn, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { TaskType } from 'shared';
 
 /** FR-E1: той самий набір фільтрів, що на екрані списку клієнтів — «що бачить, те й отримує». */
@@ -40,6 +40,18 @@ export class ExportClientsQueryDto {
   @IsOptional()
   @IsUUID()
   sourceId?: string;
+
+  @ApiPropertyOptional({ description: 'Точний utm_source без урахування регістру; "none" — без жодної мітки' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  utmSource?: string;
+
+  @ApiPropertyOptional({ description: 'Точний utm_campaign без урахування регістру' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  utmCampaign?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

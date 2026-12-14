@@ -38,6 +38,7 @@ import { ApiRequestError, api } from '../../lib/api';
 import { CLIENT_TYPE_LABELS, TAX_SYSTEM_LABELS, formatDate, formatRelative } from '../../lib/format';
 import { useCan, useMe } from '../auth/useAuth';
 import { ActivityFeed } from '../activity/ActivityFeed';
+import { UtmCard } from './utm';
 import { CommentsPanel } from '../comments/CommentsPanel';
 import { FilesPanel } from '../files/FilesPanel';
 import { ActionMenu } from '../registry/ActionMenu';
@@ -263,6 +264,9 @@ export function ClientCardPage() {
                 <Text size="sm">Абонплата: {client.monthlyFee ? `${client.monthlyFee} ₴` : '—'}</Text>
               </Stack>
             </Card>
+
+            {/* Мітки реклами (first touch) — згорнуті, бо потрібні рідко */}
+            <UtmCard record={client} />
           </Stack>
         </Grid.Col>
       </Grid>
