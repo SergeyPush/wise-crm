@@ -26,7 +26,7 @@ describe('Клієнти та воронка (етап 2)', () => {
   }
 
   async function websiteSourceId(): Promise<string> {
-    const source = await ctx.prisma.leadSource.findFirstOrThrow({ where: { isSystem: true } });
+    const source = await ctx.prisma.leadSource.findFirstOrThrow({ where: { code: 'WEBSITE' } });
     return source.id;
   }
 

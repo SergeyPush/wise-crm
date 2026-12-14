@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ClientType, Prisma, TaxSystem } from '@prisma/client';
 import { timingSafeEqual } from 'node:crypto';
-import { ErrorCode } from 'shared';
+import { ErrorCode, LEAD_SOURCE_CODES, UtmValues } from 'shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppException } from '../../common/app.exception';
 import { PaginationQueryDto, paginated } from '../../common/dto/pagination.dto';
@@ -9,7 +9,15 @@ import { normalizePhone } from '../../common/utils/phone.util';
 import { endOfKyivDay } from '../../common/utils/calendar.util';
 import { ActivityService } from '../activity/activity.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { isVatPayerFlag, mapWebFormValue, stringField, toBool, toInt } from './web-form-mapping.util';
+import {
+  extractUtm,
+  isVatPayerFlag,
+  mapWebFormValue,
+  sourceCodeByClickId,
+  stringField,
+  toBool,
+  toInt,
+} from './web-form-mapping.util';
 
 const MAX_BODY_BYTES = 16 * 1024; // FR-W1
 const HONEYPOT_FIELD = 'website'; // имя должно совпадать с приховане полем на сайті
@@ -60,7 +68,9 @@ export class WebLeadsService {
 
     const isTest = body.test === true; // FR-W8: синтетична перевірка живості
     const webLead = await this.prisma.webLead.create({
-      data: { rawPayload: body as Prisma.InputJsonValue, sourceIp: meta.sourceIp, isTest },
+      // Мітки — окремими колонками кожної заявки (і повторної теж), щоб видно
+      // було всі рекламні дотики людини, а не лише перший
+      data: { rawPayload: body as Prisma.InputJsonValue, sourceIp: meta.sourceIp, isTest, ...extractUtm(body) },
     });
 
     if (isTest) return; // зберігається, але клієнта не створює і в пул не потрапляє
@@ -222,8 +232,9 @@ export class WebLeadsService {
     contact: { phone?: string; email?: string; phoneNormalized: string | null },
   ): Promise<{ clientId: string; displayName: string }> {
     const defaultStatus = await tx.clientStatus.findFirst({ where: { isDefaultForNew: true } });
-    const websiteSource = await tx.leadSource.findFirst({ where: { isSystem: true } });
-    if (!defaultStatus || !websiteSource) {
+    const utm = extractUtm(body);
+    const source = await this.resolveLeadSource(tx, utm);
+    if (!defaultStatus || !source) {
       throw new Error('Не налаштовано стартовий статус клієнта або системне джерело "Сайт"');
     }
 
@@ -260,7 +271,8 @@ export class WebLeadsService {
         isDiiaCity: toBool(diyaCityRaw ?? undefined),
         businessTypes: businessTypesRaw ? businessTypesRaw.split(',').map((s) => s.trim()).filter(Boolean) : [],
         statusId: defaultStatus.id,
-        sourceId: websiteSource.id, // FR-W5: джерело ставить система, не форма
+        sourceId: source.id, // FR-W5: джерело ставить система (за мітками), не форма
+        ...utm, // first touch: картка зберігає мітки заявки, що привела лід; повторні її не міняють
         contacts: {
           create: {
             phone: contact.phone,
@@ -355,6 +367,23 @@ export class WebLeadsService {
       else unmapped.push({ field, rawValue: token });
     }
     return mappedTokens.length ? mappedTokens.join(', ') : null;
+  }
+
+  /**
+   * Джерело ліда за мітками: ID кліку → мапінг utm_source (WebFormMapping,
+   * правиться без релізу) → «Сайт». Вимкнене в довіднику джерело теж
+   * падає на «Сайт», а не ламає заявку.
+   */
+  private async resolveLeadSource(tx: Prisma.TransactionClient, utm: UtmValues) {
+    const code =
+      sourceCodeByClickId(utm) ??
+      (utm.utmSource ? await mapWebFormValue(tx, 'utm_source', utm.utmSource.toLowerCase()) : null);
+    if (code && code !== LEAD_SOURCE_CODES.WEBSITE) {
+      const byUtm = await tx.leadSource.findFirst({ where: { code, isActive: true } });
+      if (byUtm) return byUtm;
+    }
+    // За кодом, а не isSystem: системних джерел тепер кілька
+    return tx.leadSource.findUnique({ where: { code: LEAD_SOURCE_CODES.WEBSITE } });
   }
 
   private buildDisplayName(type: string | null, phone?: string, email?: string): string {

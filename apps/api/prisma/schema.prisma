@@ -94,52 +94,52 @@ enum DeliveryStatus {
 // ──────────────────────── пользователи и сессии ────────────────────────
 
 model User {
-  id                  String    @id @default(uuid()) @db.Uuid
-  email               String    @unique @db.Citext // логин, не канал связи (FR-1.1)
-  passwordHash        String
-  fullName            String
-  phone               String?
-  position            String?
-  avatarUrl           String?
-  role                Role      @default(USER)
-  telegramChatId      String?
-  telegramEnabled     Boolean   @default(false)
-  digestHour          Int       @default(8) // 0-23 за Києвом, backlog 27.08.2026 (був хардкод 8:00 на всіх)
-  mustChangePassword  Boolean   @default(false) // FR-1.3, FR-1.6
-  isActive            Boolean   @default(true)
-  isProtected         Boolean   @default(false) // FR-1.8: владелец, только CLI
-  lastLoginAt         DateTime?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  id                 String    @id @default(uuid()) @db.Uuid
+  email              String    @unique @db.Citext // логин, не канал связи (FR-1.1)
+  passwordHash       String
+  fullName           String
+  phone              String?
+  position           String?
+  avatarUrl          String?
+  role               Role      @default(USER)
+  telegramChatId     String?
+  telegramEnabled    Boolean   @default(false)
+  digestHour         Int       @default(8) // 0-23 за Києвом, backlog 27.08.2026 (був хардкод 8:00 на всіх)
+  mustChangePassword Boolean   @default(false) // FR-1.3, FR-1.6
+  isActive           Boolean   @default(true)
+  isProtected        Boolean   @default(false) // FR-1.8: владелец, только CLI
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  clients             ClientAssignee[]
-  tasksAssigned       Task[]               @relation("assignee")
-  tasksAuthored       Task[]               @relation("author")
-  refreshTokens       RefreshToken[]
-  passwordResets      PasswordResetToken[]
-  comments            Comment[]
-  attachments         Attachment[]
-  notifications       Notification[]
-  auditEntries        AuditLog[]           @relation("actor")
-  auditTargeted       AuditLog[]           @relation("targetUser")
-  activityEvents      ActivityEvent[]
-  statusChanges       ClientStatusHistory[]
+  clients        ClientAssignee[]
+  tasksAssigned  Task[]                @relation("assignee")
+  tasksAuthored  Task[]                @relation("author")
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordResetToken[]
+  comments       Comment[]
+  attachments    Attachment[]
+  notifications  Notification[]
+  auditEntries   AuditLog[]            @relation("actor")
+  auditTargeted  AuditLog[]            @relation("targetUser")
+  activityEvents ActivityEvent[]
+  statusChanges  ClientStatusHistory[]
 
   @@index([isActive])
   @@index([isActive, digestHour]) // щогодинний тік DigestService: хто зараз отримує дайджест
 }
 
 model RefreshToken {
-  id         String    @id @default(uuid()) @db.Uuid
-  userId     String    @db.Uuid
-  tokenHash  String    @unique // в БД только хеш
-  familyId   String    @db.Uuid // ротация: повторное использование отзывает семью
-  userAgent  String?
-  ip         String?
-  expiresAt  DateTime
-  revokedAt  DateTime?
-  createdAt  DateTime  @default(now())
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique // в БД только хеш
+  familyId  String    @db.Uuid // ротация: повторное использование отзывает семью
+  userAgent String?
+  ip        String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
@@ -203,6 +203,16 @@ model Client {
   contractDate       DateTime?  @db.Date
   notes              String?
   customFields       Json       @default("{}")
+  // First touch: мітки заявки, з якої створено лід. Рекламні мітки (docs/crm-utm-spec.md), список — UTM_FIELDS у shared
+  utmSource          String?    @db.VarChar(500)
+  utmMedium          String?    @db.VarChar(500)
+  utmCampaign        String?    @db.VarChar(500)
+  utmTerm            String?    @db.VarChar(500)
+  utmContent         String?    @db.VarChar(500)
+  gclid              String?    @db.VarChar(500)
+  gbraid             String?    @db.VarChar(500)
+  wbraid             String?    @db.VarChar(500)
+  fbclid             String?    @db.VarChar(500)
   lastActivityAt     DateTime? // денормализация из activity_events (FR-5.2.1)
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
@@ -223,6 +233,8 @@ model Client {
 
   @@index([statusId])
   @@index([edrpou])
+  @@index([utmSource])
+  @@index([utmCampaign])
   @@index([rnokpp])
   @@index([deletedAt])
   @@index([lastActivityAt])
@@ -266,20 +278,20 @@ model ClientContact {
 }
 
 model ClientStatus {
-  id              String   @id @default(uuid()) @db.Uuid
-  code            String   @unique
+  id              String  @id @default(uuid()) @db.Uuid
+  code            String  @unique
   label           String
   color           String
   sortOrder       Int
   stage           Stage
-  isTerminal      Boolean  @default(false)
-  requiresReason  Boolean  @default(false) // FR-2.8 вместо хардкода LOST
-  isDefaultForNew Boolean  @default(false) // partial unique в миграции
-  isActive        Boolean  @default(true)
+  isTerminal      Boolean @default(false)
+  requiresReason  Boolean @default(false) // FR-2.8 вместо хардкода LOST
+  isDefaultForNew Boolean @default(false) // partial unique в миграции
+  isActive        Boolean @default(true)
 
-  clients      Client[]
-  historyFrom  ClientStatusHistory[] @relation("fromStatus")
-  historyTo    ClientStatusHistory[] @relation("toStatus")
+  clients     Client[]
+  historyFrom ClientStatusHistory[] @relation("fromStatus")
+  historyTo   ClientStatusHistory[] @relation("toStatus")
 }
 
 model ClientStatusHistory {
@@ -406,9 +418,9 @@ model Attachment {
   createdAt    DateTime   @default(now())
   deletedAt    DateTime?
 
-  client     Client?            @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  category   DocumentCategory?  @relation(fields: [categoryId], references: [id])
-  uploadedBy User               @relation(fields: [uploadedById], references: [id])
+  client     Client?           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  category   DocumentCategory? @relation(fields: [categoryId], references: [id])
+  uploadedBy User              @relation(fields: [uploadedById], references: [id])
 
   @@index([clientId, categoryId])
   @@index([entityType, entityId])
@@ -418,17 +430,17 @@ model Attachment {
 // ──────────────────────── уведомления ────────────────────────
 
 model Notification {
-  id         String   @id @default(uuid()) @db.Uuid
-  userId     String   @db.Uuid
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
   type       String // task_assigned | mention | web_lead | password_reset | ...
   title      String
   body       String?
   entityType String?
-  entityId   String?  @db.Uuid
+  entityId   String?   @db.Uuid
   link       String? // прямая ссылка на объект в CRM
-  priority   Priority @default(NORMAL)
+  priority   Priority  @default(NORMAL)
   readAt     DateTime?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   deliveries NotificationDelivery[]
@@ -488,6 +500,16 @@ model WebLead {
   isTest      Boolean   @default(false) // payload с test: true (FR-W8)
   error       String?
   sourceIp    String?
+  // Рекламні мітки (docs/crm-utm-spec.md), список — UTM_FIELDS у shared
+  utmSource   String?   @db.VarChar(500)
+  utmMedium   String?   @db.VarChar(500)
+  utmCampaign String?   @db.VarChar(500)
+  utmTerm     String?   @db.VarChar(500)
+  utmContent  String?   @db.VarChar(500)
+  gclid       String?   @db.VarChar(500)
+  gbraid      String?   @db.VarChar(500)
+  wbraid      String?   @db.VarChar(500)
+  fbclid      String?   @db.VarChar(500)
 
   client Client? @relation(fields: [clientId], references: [id])
 
@@ -530,9 +552,9 @@ model LostReason {
 }
 
 model Tag {
-  id      String     @id @default(uuid()) @db.Uuid
-  name    String     @unique
-  color   String     @default("gray")
+  id      String      @id @default(uuid()) @db.Uuid
+  name    String      @unique
+  color   String      @default("gray")
   clients ClientTag[]
 }
 

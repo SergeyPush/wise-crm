@@ -1,3 +1,5 @@
+import type { UtmValues } from 'shared';
+
 /** Форма ответов API клиентов (apps/api/src/modules/clients). */
 
 export type ClientStatusRef = { id?: string; code: string; label: string; color: string; stage?: string };
@@ -17,7 +19,8 @@ export type ContactRef = {
 
 export type TagRef = { tag: { id: string; name: string; color: string } };
 
-export type ClientListItem = {
+// Мітки реклами (first touch) — в списку й у картці, docs/crm-utm-spec.md
+export type ClientListItem = UtmValues & {
   id: string;
   displayName: string;
   type: string;

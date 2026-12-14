@@ -16,7 +16,7 @@ import { useForm } from '@mantine/form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconAlertTriangle, IconChevronDown, IconDownload, IconPlus, IconSearch } from '@tabler/icons-react';
 import { useNavigate } from '@tanstack/react-router';
-import { DataTable, type DataTableColumn } from 'mantine-datatable';
+import { DataTable, useDataTableColumns, type DataTableColumn } from 'mantine-datatable';
 import { useContextMenu } from 'mantine-contextmenu';
 import { useEffect, useState } from 'react';
 import { ClientSegment, Paginated, isViewer } from 'shared';
@@ -31,6 +31,7 @@ import { toMenuItems } from '../registry/toMenuItems';
 import { Action, Ctx } from '../registry/types';
 import { useClientActions } from './actions';
 import { ClientListItem, DuplicateMatch } from './types';
+import { UtmCell, UtmColumnsMenu, UtmDetails, utmColumns } from './utm';
 
 type Tab = 'mine' | 'leadsOnly' | 'inWork' | 'pool' | 'all' | 'archived';
 
@@ -72,6 +73,10 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
   const [tab, setTabState] = useState<Tab>('all'); // «Усі» — вкладка за замовчуванням (беклог 28.08.2026)
   const [page, setPage] = useState(1);
   const [selection, setSelection] = useState<ClientListItem[]>([]);
+  // Рядки з розгорнутими мітками реклами (шеврон у колонці «Реклама»)
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const toggleExpanded = (id: string) =>
+    setExpandedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const setTab = (v: Tab) => {
     setTabState(v);
@@ -150,6 +155,20 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
         </Text>
       ),
     },
+    // Мітки реклами — лише в «Лідах» (рішення 14.12.2026): одна компактна
+    // колонка, усі 9 полів — у розгорнутому рядку або окремими колонками
+    ...(isLeads
+      ? ([
+          {
+            accessor: 'utm',
+            title: 'Реклама',
+            render: (c) => (
+              <UtmCell record={c} expanded={expandedIds.includes(c.id)} onToggle={() => toggleExpanded(c.id)} />
+            ),
+          },
+          ...utmColumns<ClientListItem>(),
+        ] satisfies DataTableColumn<ClientListItem>[])
+      : []),
     {
       // Дата потрапляння в CRM замість «Активність» (беклог 26.10.2026);
       // lastActivityAt лишається для алертів FR-5.2.1, просто не в таблиці
@@ -170,6 +189,12 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
   ];
   // VIEWER: без колонки «⋮» — дій над записом у нього немає
   const columns = readOnly ? allColumns.filter((col) => col.accessor !== 'actions') : allColumns;
+  // Видимість окремих колонок міток — в localStorage, своя для кожного браузера
+  const columnsKey = isLeads ? 'leads-table-columns' : undefined;
+  const { effectiveColumns, columnsToggle, setColumnsToggle, resetColumnsToggle } = useDataTableColumns<ClientListItem>({
+    key: columnsKey,
+    columns,
+  });
 
   return (
     <>
@@ -220,6 +245,13 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
             }}
             w={360}
           />
+          {isLeads && (
+            <UtmColumnsMenu
+              columnsToggle={columnsToggle}
+              setColumnsToggle={setColumnsToggle}
+              onReset={resetColumnsToggle}
+            />
+          )}
         </Group>
 
         <Group gap="xs">
@@ -286,7 +318,22 @@ export function ClientsPage({ segment }: { segment: ClientSegment }) {
               minHeight={200}
               fetching={query.isLoading}
               records={query.data?.items ?? []}
-              columns={columns}
+              columns={effectiveColumns}
+              storeColumnsKey={columnsKey}
+              rowExpansion={
+                isLeads
+                  ? {
+                      trigger: 'never', // лише шевроном: клік по рядку відкриває картку
+                      allowMultiple: true,
+                      expanded: { recordIds: expandedIds, onRecordIdsChange: setExpandedIds },
+                      content: ({ record }) => (
+                        <div style={{ padding: 'var(--mantine-spacing-sm) var(--mantine-spacing-md)' }}>
+                          <UtmDetails record={record} />
+                        </div>
+                      ),
+                    }
+                  : undefined
+              }
               highlightOnHover
               page={page}
               onPageChange={setPage}

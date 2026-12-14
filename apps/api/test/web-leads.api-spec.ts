@@ -53,7 +53,7 @@ describe('Публічний прийом заявок з сайту (FR-W1–W9
       include: { assignees: true, source: true },
     });
     expect(client.assignees).toHaveLength(0); // пул «Нерозподілені» (FR-2.0.3)
-    expect(client.source?.isSystem).toBe(true); // джерело "Сайт" ставить система, не форма
+    expect(client.source?.code).toBe('WEBSITE'); // джерело "Сайт" ставить система, не форма
 
     const task = await ctx.prisma.task.findFirstOrThrow({ where: { clientId: client.id } });
     expect(task).toMatchObject({ title: 'Подзвонити за заявкою', type: 'CALL', assigneeId: null });

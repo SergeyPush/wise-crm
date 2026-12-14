@@ -215,6 +215,18 @@ export class ListClientsQueryDto extends PaginationQueryDto {
   @IsUUID()
   sourceId?: string;
 
+  @ApiPropertyOptional({ description: 'Точний utm_source без урахування регістру; "none" — без жодної мітки' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  utmSource?: string;
+
+  @ApiPropertyOptional({ description: 'Точний utm_campaign без урахування регістру' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  utmCampaign?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
